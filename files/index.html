@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartPOS - AI-Powered POS & Inventory System</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon-wrapper">
+                    <i data-lucide="shopping-cart" class="brand-icon"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>Group10 POS</h1>
+                    <p>AI-Powered POS & Inventory System</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-menu">
+                <ul>
+                    <li class="menu-item active" data-target="dashboard">
+                        <a href="#dashboard">
+                            <i data-lucide="layout-dashboard"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="pos">
+                        <a href="#pos">
+                            <i data-lucide="monitor-play"></i>
+                            <span>POS</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="products">
+                        <a href="#products">
+                            <i data-lucide="package-search"></i>
+                            <span>Products</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="inventory">
+                        <a href="#inventory">
+                            <i data-lucide="boxes"></i>
+                            <span>Inventory</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="sales">
+                        <a href="#sales">
+                            <i data-lucide="line-chart"></i>
+                            <span>Sales</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="reports">
+                        <a href="#reports">
+                            <i data-lucide="file-text"></i>
+                            <span>Reports</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="insights">
+                        <a href="#insights">
+                            <i data-lucide="brain-circuit"></i>
+                            <span>AI Insights</span>
+                        </a>
+                    </li>
+                    <li class="menu-item" data-target="settings">
+                        <a href="#settings">
+                            <i data-lucide="settings"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="menu-item" data-target="logout">
+                    <a href="#logout" class="logout-link">
+                        <i data-lucide="log-out"></i>
+                        <span>Logout</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Header Section -->
+            <header class="main-header">
+                <div class="header-left">
+                    <button class="menu-toggle" aria-label="Toggle Navigation">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <h2 class="header-title" id="page-title">Dashboard</h2>
+                </div>
+                <div class="header-right">
+                    <!-- Notifications -->
+                    <div class="notification-wrapper">
+                        <div class="notification-badge" aria-label="Notifications">
+                            <i data-lucide="bell"></i>
+                            <span class="badge-count">3</span>
+                        </div>
+                        <div id="notification-panel" class="notification-panel">
+                            <div class="notif-panel-header">
+                                <h4>Notifications</h4>
+                                <button type="button" class="btn-link" id="notif-mark-read">Mark all read</button>
+                            </div>
+                            <div class="notif-list" id="notif-list">
+                                <!-- Populated by notifications.js -->
+                            </div>
+                            <div class="notif-empty" id="notif-empty" style="display:none;">
+                                <i data-lucide="bell-off"></i>
+                                <p>No notifications</p>
+                            </div>
+                            <div class="notif-panel-footer">
+                                <button type="button" class="btn-link text-danger" id="notif-clear-all">Clear all</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- User Account -->
+                    <div class="user-profile">
+                        <div class="profile-avatar">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop"
+                                alt="Juan Dela Cruz Avatar"
+                                onerror="this.src='https://api.dicebear.com/7.x/adventurer/svg?seed=Juan';">
+                        </div>
+                        <div class="profile-info">
+                            <span class="profile-name">Moscoso Andrei Matt</span>
+                            <span class="profile-role">Administrator</span>
+                        </div>
+                        <i data-lucide="chevron-down" class="chevron-icon"></i>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dynamic View Wrapper -->
+            <div id="dynamic-content" class="content-wrapper">
+                <!-- Dashboard Section (Default) -->
+                <div id="view-dashboard" class="content-view active-view">
+                    <!-- KPI Cards Grid -->
+                    <section class="kpi-grid">
+                        <div class="kpi-card sales-kpi">
+                            <div class="kpi-icon-container">
+                                <i data-lucide="dollar-sign"></i>
+                            </div>
+                            <div class="kpi-details">
+                                <span class="kpi-label">Total Sales Today</span>
+                                <h3 class="kpi-value">&#8369; 12,450.00</h3>
+                                <span class="kpi-trend trend-up">
+                                    <i data-lucide="trending-up"></i>
+                                    <strong>12.5%</strong> vs yesterday
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card transactions-kpi">
+                            <div class="kpi-icon-container">
+                                <i data-lucide="shopping-cart"></i>
+                            </div>
+                            <div class="kpi-details">
+                                <span class="kpi-label">Transactions</span>
+                                <h3 class="kpi-value">56</h3>
+                                <span class="kpi-trend trend-up">
+                                    <i data-lucide="trending-up"></i>
+                                    <strong>8.3%</strong> vs yesterday
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card products-kpi">
+                            <div class="kpi-icon-container">
+                                <i data-lucide="package"></i>
+                            </div>
+                            <div class="kpi-details">
+                                <span class="kpi-label">Total Products</span>
+                                <h3 class="kpi-value">152</h3>
+                                <span class="kpi-subtext">Total items in inventory</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card stock-kpi">
+                            <div class="kpi-icon-container">
+                                <i data-lucide="alert-triangle"></i>
+                            </div>
+                            <div class="kpi-details">
+                                <span class="kpi-label">Low Stock Items</span>
+                                <h3 class="kpi-value highlight-red">8</h3>
+                                <span class="kpi-subtext warning-color">Requires restocking</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Middle Charts Grid -->
+                    <section class="chart-sales-grid">
+                        <!-- Sales Overview Chart -->
+                        <div class="card chart-card">
+                            <div class="card-header">
+                                <h4 class="card-title">Sales Overview</h4>
+                                <div class="select-wrapper">
+                                    <select class="custom-select" aria-label="Sales timeline filter">
+                                        <option value="this-week" selected>This Week</option>
+                                        <option value="last-week">Last Week</option>
+                                        <option value="this-month">This Month</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="card-body chart-container">
+                                <canvas id="salesOverviewChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Top Selling Products -->
+                        <div class="card top-selling-card">
+                            <div class="card-header">
+                                <h4 class="card-title">Top Selling Products</h4>
+                                <a href="#products" class="card-link nav-trigger" data-target="products">View All</a>
+                            </div>
+                            <div class="card-body">
+                                <ul class="top-selling-list">
+                                    <li class="top-selling-item">
+                                        <div class="product-thumb">
+                                            <!-- Water Bottle icon or image -->
+                                            <div class="thumb-wrapper blue-thumb">
+                                                <i data-lucide="droplet"></i>
+                                            </div>
+                                        </div>
+                                        <div class="product-info-col">
+                                            <div class="product-header-row">
+                                                <span class="product-name">Mineral Water 500ml</span>
+                                                <span class="product-sales">120 <small>pcs</small></span>
+                                            </div>
+                                            <div class="progress-bar-container">
+                                                <div class="progress-bar" style="width: 100%;"></div>
+                                            </div>
+                                        </div>
+                                    </li>
+
+                                    <li class="top-selling-item">
+                                        <div class="product-thumb">
+                                            <div class="thumb-wrapper red-thumb">
+                                                <i data-lucide="soup"></i>
+                                            </div>
+                                        </div>
+                                        <div class="product-info-col">
+                                            <div class="product-header-row">
+                                                <span class="product-name">Nissin Cup Noodles</span>
+                                                <span class="product-sales">95 <small>pcs</small></span>
+                                            </div>
+                                            <div class="progress-bar-container">
+                                                <div class="progress-bar" style="width: 79.1%;"></div>
+                                            </div>
+                                        </div>
+                                    </li>
+
+                                    <li class="top-selling-item">
+                                        <div class="product-thumb">
+                                            <div class="thumb-wrapper dark-thumb">
+                                                <i data-lucide="glass-water"></i>
+                                            </div>
+                                        </div>
+                                        <div class="product-info-col">
+                                            <div class="product-header-row">
+                                                <span class="product-name">Coca-Cola 500ml</span>
+                                                <span class="product-sales">85 <small>pcs</small></span>
+                                            </div>
+                                            <div class="progress-bar-container">
+                                                <div class="progress-bar" style="width: 70.8%;"></div>
+                                            </div>
+                                        </div>
+                                    </li>
+
+                                    <li class="top-selling-item">
+                                        <div class="product-thumb">
+                                            <div class="thumb-wrapper orange-thumb">
+                                                <i data-lucide="croissant"></i>
+                                            </div>
+                                        </div>
+                                        <div class="product-info-col">
+                                            <div class="product-header-row">
+                                                <span class="product-name">Lucky Me Pancit Canton</span>
+                                                <span class="product-sales">70 <small>pcs</small></span>
+                                            </div>
+                                            <div class="progress-bar-container">
+                                                <div class="progress-bar" style="width: 58.3%;"></div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Bottom Details Grid -->
+                    <section class="bottom-grid">
+                        <!-- Recent Transactions -->
+                        <div class="card transactions-card">
+                            <div class="card-header">
+                                <h4 class="card-title">Recent Transactions</h4>
+                                <a href="#sales" class="card-link nav-trigger" data-target="sales">View All</a>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Invoice #</th>
+                                                <th>Customer</th>
+                                                <th>Amount</th>
+                                                <th>Time</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><a href="#invoice-00057" class="invoice-link">INV-00057</a></td>
+                                                <td>Walk-in Customer</td>
+                                                <td class="amount-val">&#8369; 350.00</td>
+                                                <td>10:30 AM</td>
+                                            </tr>
+                                            <tr>
+                                                <td><a href="#invoice-00056" class="invoice-link">INV-00056</a></td>
+                                                <td>Maria Santos</td>
+                                                <td class="amount-val">&#8369; 780.00</td>
+                                                <td>10:15 AM</td>
+                                            </tr>
+                                            <tr>
+                                                <td><a href="#invoice-00055" class="invoice-link">INV-00055</a></td>
+                                                <td>Walk-in Customer</td>
+                                                <td class="amount-val">&#8369; 200.00</td>
+                                                <td>09:58 AM</td>
+                                            </tr>
+                                            <tr>
+                                                <td><a href="#invoice-00054" class="invoice-link">INV-00054</a></td>
+                                                <td>Juan Dela Cruz</td>
+                                                <td class="amount-val">&#8369; 1,250.00</td>
+                                                <td>09:42 AM</td>
+                                            </tr>
+                                            <tr>
+                                                <td><a href="#invoice-00053" class="invoice-link">INV-00053</a></td>
+                                                <td>Walk-in Customer</td>
+                                                <td class="amount-val">&#8369; 90.00</td>
+                                                <td>09:30 AM</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Inventory Status (Donut Chart) -->
+                        <div class="card inventory-status-card">
+                            <div class="card-header">
+                                <h4 class="card-title">Inventory Status</h4>
+                            </div>
+                            <div class="card-body donut-chart-container">
+                                <div class="donut-wrapper">
+                                    <canvas id="inventoryStatusChart"></canvas>
+                                    <div class="donut-center-text">
+                                        <span class="donut-val">152</span>
+                                        <span class="donut-lbl">Total Products</span>
+                                    </div>
+                                </div>
+                                <div class="donut-legend">
+                                    <div class="legend-item">
+                                        <span class="legend-dot in-stock"></span>
+                                        <span class="legend-lbl">In Stock</span>
+                                        <span class="legend-qty">110 (72.4%)</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-dot low-stock"></span>
+                                        <span class="legend-lbl">Low Stock</span>
+                                        <span class="legend-qty">22 (14.5%)</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-dot out-of-stock"></span>
+                                        <span class="legend-lbl">Out of Stock</span>
+                                        <span class="legend-qty">20 (11.1%)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <a href="#inventory" class="view-inv-link nav-trigger" data-target="inventory">View
+                                    Inventory</a>
+                            </div>
+                        </div>
+
+                        <!-- AI Inventory Recommendation -->
+                        <div class="card ai-recommendation-card">
+                            <div class="card-header">
+                                <h4 class="card-title">AI Inventory Recommendation</h4>
+                                <a href="#insights" class="card-link nav-trigger" data-target="insights">View All</a>
+                            </div>
+                            <div class="card-body recommendation-body">
+                                <div class="recommendation-header">
+                                    <div class="spark-icon-wrapper">
+                                        <i data-lucide="sparkles"></i>
+                                    </div>
+                                    <p class="recommendation-intro">Based on sales trends, the following items are
+                                        recommended for restocking.</p>
+                                </div>
+
+                                <ul class="recommendation-list">
+                                    <li class="reorder-item">
+                                        <span class="item-name">Mineral Water 500ml</span>
+                                        <span class="reorder-qty"><span class="bullet-dot"></span>Reorder: 50 pcs</span>
+                                    </li>
+                                    <li class="reorder-item">
+                                        <span class="item-name">Nissin Cup Noodles</span>
+                                        <span class="reorder-qty"><span class="bullet-dot"></span>Reorder: 30 pcs</span>
+                                    </li>
+                                    <li class="reorder-item">
+                                        <span class="item-name">Coca-Cola 500ml</span>
+                                        <span class="reorder-qty"><span class="bullet-dot"></span>Reorder: 40 pcs</span>
+                                    </li>
+                                </ul>
+
+                                <div class="robot-graphic">
+                                    <div class="robot-circle">
+                                        <div class="robot-face">
+                                            <div class="robot-ears"></div>
+                                            <div class="robot-head">
+                                                <div class="robot-antenna"></div>
+                                                <div class="robot-eyes">
+                                                    <span class="eye"></span>
+                                                    <span class="eye"></span>
+                                                </div>
+                                                <div class="robot-mouth"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Sales Module Section -->
+                <div id="view-sales" class="content-view">
+                    <section class="sales-toolbar">
+                        <div class="filter-group">
+                            <div class="input-icon-wrap">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="filter-invoice" placeholder="Search invoice number..." />
+                            </div>
+
+                            <select id="filter-payment">
+                                <option value="">All Payment Methods</option>
+                                <option value="Cash">Cash</option>
+                                <option value="GCash">GCash</option>
+                                <option value="Card">Card</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                            </select>
+
+                            <div class="date-range-group">
+                                <input type="date" id="filter-date-start" />
+                                <span class="date-sep">to</span>
+                                <input type="date" id="filter-date-end" />
+                            </div>
+
+                            <button id="filter-reset" class="btn btn-ghost" type="button">
+                                <i data-lucide="x-circle"></i> Clear
+                            </button>
+                        </div>
+
+                        <button class="btn btn-primary" type="button">
+                            <i data-lucide="plus"></i> New Sale
+                        </button>
+                    </section>
+
+                    <section class="card chart-card" style="margin-bottom: 24px;">
+                        <div class="card-header">
+                            <h4 class="card-title">Sales by Month</h4>
+                        </div>
+                        <div class="card-body chart-container" style="height: 300px;">
+                            <canvas id="userSalesChart"></canvas>
+                        </div>
+                    </section>
+
+                    <section class="sales-table-card">
+                        <div class="table-responsive">
+                            <table class="data-table" id="sales-table">
+                                <thead>
+                                    <tr>
+                                        <th>Invoice #</th>
+                                        <th>Date / Time</th>
+                                        <th>Customer</th>
+                                        <th>Total Amount</th>
+                                        <th>Payment Method</th>
+                                        <th>Status</th>
+                                        <th class="text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sales-table-body">
+                                    <!-- Rows injected by renderSalesTable() -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div id="sales-empty-state" class="empty-state" hidden>
+                            <i data-lucide="receipt"></i>
+                            <h4>No transactions found</h4>
+                            <p>Try adjusting your search or filter criteria.</p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- POS Checkout Terminal -->
+                <div id="view-pos" class="content-view">
+                    <div class="pos-layout">
+                        <!-- Left: Products Grid -->
+                        <div class="pos-products-area">
+                            <div class="pos-toolbar">
+                                <div class="input-icon-wrap flex-1">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="pos-search-filter" placeholder="Search products..." autocomplete="off" />
+                                </div>
+                                <select id="pos-category-filter" class="settings-select" style="width:auto;"></select>
+                            </div>
+                            <div class="pos-product-grid" id="pos-product-grid">
+                                <!-- Populated by pos.js -->
+                            </div>
+                        </div>
+
+                        <!-- Right: Cart Sidebar -->
+                        <div class="pos-cart-area">
+                            <div class="pos-cart-header">
+                                <h3>Current Order</h3>
+                                <button type="button" class="icon-btn sm text-muted" id="pos-clear-btn" title="Clear Cart">
+                                    <i data-lucide="trash-2"></i>
+                                </button>
+                            </div>
+                            <div class="pos-cart-list" id="pos-cart-list">
+                                <!-- Populated by pos.js -->
+                            </div>
+                            <div class="pos-cart-empty" id="pos-cart-empty">
+                                <i data-lucide="shopping-cart"></i>
+                                <p>Cart is empty</p>
+                            </div>
+                            <div class="pos-cart-footer">
+                                <div class="cart-summary-row">
+                                    <span>Subtotal</span>
+                                    <strong id="pos-subtotal">₱ 0.00</strong>
+                                </div>
+                                <div class="cart-summary-row" id="pos-discount-row" style="display:none;">
+                                    <span>Discount (10%)</span>
+                                    <strong id="pos-discount">-₱ 0.00</strong>
+                                </div>
+                                <div class="cart-summary-row text-muted">
+                                    <span>Tax</span>
+                                    <span id="pos-tax">₱ 0.00</span>
+                                </div>
+                                <div class="cart-summary-total">
+                                    <span>Total</span>
+                                    <strong id="pos-total" class="text-primary">₱ 0.00</strong>
+                                </div>
+                                
+                                <div class="pos-cart-actions">
+                                    <button type="button" class="btn btn-secondary flex-1" id="pos-discount-btn">
+                                        <i data-lucide="tag"></i> 10% Off
+                                    </button>
+                                    <button type="button" class="btn btn-primary" id="pos-checkout-btn" disabled>
+                                        <i data-lucide="credit-card"></i> Pay
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products Module Section -->
+                <div id="view-products" class="content-view">
+                    <section class="sales-toolbar">
+                        <div class="filter-group">
+                            <div class="input-icon-wrap">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="filter-product-search" placeholder="Search by name or SKU..." />
+                            </div>
+                            <select id="filter-category">
+                                <option value="">All Categories</option>
+                            </select>
+                            <button id="filter-product-reset" class="btn btn-ghost" type="button">
+                                <i data-lucide="x-circle"></i> Clear
+                            </button>
+                        </div>
+                        <button id="btn-add-product" class="btn btn-primary" type="button">
+                            <i data-lucide="plus"></i> Add Product
+                        </button>
+                    </section>
+
+                    <section class="sales-table-card">
+                        <div class="table-responsive">
+                            <table class="data-table" id="products-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Stock</th>
+                                        <th class="text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="products-table-body">
+                                    <!-- Rows injected by products.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="products-empty-state" class="empty-state" hidden>
+                            <i data-lucide="package-search"></i>
+                            <h4>No products found</h4>
+                            <p>Try adjusting your search criteria or add a new product.</p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Inventory Module Section -->
+                <div id="view-inventory" class="content-view">
+                    <section class="sales-toolbar">
+                        <div class="filter-group">
+                            <div class="input-icon-wrap">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="filter-inventory-search" placeholder="Search product..." />
+                            </div>
+                            <select id="filter-inventory-status">
+                                <option value="">All Statuses</option>
+                                <option value="in">In Stock</option>
+                                <option value="low">Low Stock</option>
+                                <option value="out">Out of Stock</option>
+                            </select>
+                            <button id="filter-inventory-reset" class="btn btn-ghost" type="button">
+                                <i data-lucide="x-circle"></i> Clear
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="sales-table-card">
+                        <div class="table-responsive">
+                            <table class="data-table" id="inventory-table">
+                                <thead>
+                                    <tr>
+                                        <th>SKU</th>
+                                        <th>Product Name</th>
+                                        <th>Current Stock</th>
+                                        <th>Status</th>
+                                        <th class="text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-table-body">
+                                    <!-- Rows injected by inventory.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="inventory-empty-state" class="empty-state" hidden>
+                            <i data-lucide="boxes"></i>
+                            <h4>No inventory records found</h4>
+                            <p>Check your filters.</p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Settings / Customization Hub (Populated by settings.js) -->
+                <div id="view-settings" class="content-view"></div>
+
+                <!-- AI Insights Module Section -->
+                <div id="view-insights" class="content-view">
+                    <!-- AI Insights Tabs -->
+                    <div class="insights-tabs">
+                        <button class="insight-tab-btn active" data-tab="tab-sales-trends"><i data-lucide="trending-up"></i> Sales Trends</button>
+                        <button class="insight-tab-btn" data-tab="tab-products"><i data-lucide="package"></i> Products & Categories</button>
+                        <button class="insight-tab-btn" data-tab="tab-inventory"><i data-lucide="boxes"></i> Inventory Benchmarks</button>
+                    </div>
+
+                    <!-- Tab 1: Sales Trends & Revenue -->
+                    <div class="insight-tab-content active" id="tab-sales-trends">
+                        <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); margin-bottom: 24px;">
+                            <section class="card chart-card">
+                                <div class="card-header">
+                                    <h4 class="card-title">Revenue Growth (Line)</h4>
+                                </div>
+                                <div class="card-body chart-container" style="height: 320px;">
+                                    <canvas id="insightLineChart"></canvas>
+                                </div>
+                            </section>
+                            <section class="card chart-card">
+                                <div class="card-header">
+                                    <h4 class="card-title">Cumulative Sales (Area)</h4>
+                                </div>
+                                <div class="card-body chart-container" style="height: 320px;">
+                                    <canvas id="insightAreaChart"></canvas>
+                                </div>
+                            </section>
+                        </div>
+                        <section class="card chart-card">
+                            <div class="card-header">
+                                <h4 class="card-title">Profit Breakdown (Waterfall)</h4>
+                            </div>
+                            <div class="card-body chart-container" style="height: 350px;">
+                                <canvas id="insightWaterfallChart"></canvas>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Tab 2: Product & Sales Comparison -->
+                    <div class="insight-tab-content" id="tab-products">
+                        <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));">
+                            <section class="card chart-card">
+                                <div class="card-header">
+                                    <h4 class="card-title">Top vs Low Performers (Column)</h4>
+                                </div>
+                                <div class="card-body chart-container" style="height: 350px;">
+                                    <canvas id="insightColumnChart"></canvas>
+                                </div>
+                            </section>
+                            <section class="card chart-card">
+                                <div class="card-header">
+                                    <h4 class="card-title">Sales by Category (Stacked Bar)</h4>
+                                </div>
+                                <div class="card-body chart-container" style="height: 350px;">
+                                    <canvas id="insightStackedBarChart"></canvas>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Inventory Management & Benchmarks -->
+                    <div class="insight-tab-content" id="tab-inventory">
+                        <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); margin-bottom: 24px;">
+                            <section class="card chart-card" style="grid-column: 1 / -1;">
+                                <div class="card-header">
+                                    <h4 class="card-title">Sales Volume vs Inventory (Combo Chart)</h4>
+                                </div>
+                                <div class="card-body chart-container" style="height: 350px;">
+                                    <canvas id="insightComboChart"></canvas>
+                                </div>
+                            </section>
+                        </div>
+                        <section class="card chart-card">
+                            <div class="card-header">
+                                <h4 class="card-title">Inventory Turnover vs Target (Bullet Chart)</h4>
+                            </div>
+                            <div class="card-body chart-container" style="height: 250px;">
+                                <canvas id="insightBulletChart"></canvas>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Fallback / Catch-Error / Not Implemented Views (Loaded via JS dynamically) -->
+                <div id="view-fallback" class="content-view fallback-view">
+                    <div class="fallback-container">
+                        <div class="fallback-graphic">
+                            <div class="animated-lock">
+                                <i data-lucide="shield-alert" class="lock-icon"></i>
+                                <span class="pulse-ring"></span>
+                            </div>
+                        </div>
+                        <h3 class="fallback-title">Module Restricted / Under Development</h3>
+                        <p class="fallback-desc">
+                            The <strong id="restricted-module-name">POS</strong> module is restricted to authorized
+                            devices, or is currently undergoing scheduled upgrades. End-user profiles do not have
+                            administrative configuration access for this component.
+                        </p>
+                        <div class="fallback-actions">
+                            <button class="btn btn-primary nav-trigger" data-target="dashboard">
+                                <i data-lucide="arrow-left"></i>
+                                <span>Return to Dashboard</span>
+                            </button>
+                            <button class="btn btn-secondary"
+                                onclick="alert('Notification sent to system administrators to request access permissions.')">
+                                <i data-lucide="shield-check"></i>
+                                <span>Request Access</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer copyright -->
+            <footer class="main-footer">
+                <p>&copy; <span id="current-year"></span> SmartPOS System. All rights reserved.</p>
+                <script>document.getElementById('current-year').textContent = new Date().getFullYear();</script>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="modal-overlay">
+        <div class="modal-card modal-sm">
+            <div class="modal-header">
+                <h3>Process Payment</h3>
+                <button class="icon-btn close-checkout-modal" type="button"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="checkout-form">
+                    <div class="checkout-amount-display">
+                        <span class="text-muted">Total Due</span>
+                        <h2 id="checkout-total-display" class="text-primary" style="margin:4px 0 16px;">₱ 0.00</h2>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Payment Method</label>
+                        <select id="checkout-method" class="settings-select">
+                            <option value="cash">Cash</option>
+                            <option value="card">Credit/Debit Card</option>
+                            <option value="ewallet">E-Wallet (Gcash/Maya)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="checkout-tendered-row">
+                        <label>Amount Tendered <span class="required">*</span></label>
+                        <input type="number" id="checkout-tendered" class="settings-input text-right" style="font-size:18px; font-weight:600;" min="0" step="0.01" required />
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-ghost close-checkout-modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary"><i data-lucide="check-circle"></i> Complete Sale</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receipt-modal" class="modal-overlay">
+        <div class="modal-card modal-sm" style="background:#fff; color:#000;">
+            <div class="modal-body" style="padding:32px;">
+                <div class="rcpt-header">
+                    <h3 id="rcpt-store-name" style="margin:0 0 4px; text-align:center;"></h3>
+                    <p id="rcpt-store-tagline" style="margin:0 0 16px; text-align:center; font-size:12px; color:#555;"></p>
+                    <p id="rcpt-header" style="text-align:center; font-size:13px; margin-bottom:16px; font-weight:600;"></p>
+                </div>
+                
+                <div class="rcpt-meta" style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:16px; color:#444;">
+                    <span id="rcpt-inv"></span>
+                    <span id="rcpt-date"></span>
+                </div>
+                
+                <div style="border-top:1px dashed #ccc; border-bottom:1px dashed #ccc; padding:12px 0; margin-bottom:16px;">
+                    <div id="rcpt-items">
+                        <!-- Injected by pos.js -->
+                    </div>
+                </div>
+                
+                <div class="rcpt-totals" style="font-size:13px; display:flex; flex-direction:column; gap:6px;">
+                    <div style="display:flex; justify-content:space-between;"><span>Subtotal</span><span id="rcpt-subtotal"></span></div>
+                    <div id="rcpt-discount-row" style="display:flex; justify-content:space-between; color:#d97706;"><span>Discount</span><span id="rcpt-discount"></span></div>
+                    <div id="rcpt-tax-row" style="display:flex; justify-content:space-between; color:#555;"><span>Tax</span><span id="rcpt-tax"></span></div>
+                    <div style="display:flex; justify-content:space-between; font-weight:700; font-size:16px; margin-top:8px;"><span>Total</span><span id="rcpt-total"></span></div>
+                    <div style="display:flex; justify-content:space-between; margin-top:12px; color:#555;"><span>Method</span><span id="rcpt-method"></span></div>
+                    <div id="rcpt-tendered-row" style="display:flex; justify-content:space-between; color:#555;"><span>Tendered</span><span id="rcpt-tendered"></span></div>
+                    <div id="rcpt-change-row" style="display:flex; justify-content:space-between; font-weight:600; margin-top:4px;"><span>Change</span><span id="rcpt-change"></span></div>
+                </div>
+                
+                <div class="rcpt-footer" style="text-align:center; margin-top:24px;">
+                    <p id="rcpt-footer" style="font-size:13px; font-weight:600; margin:0;"></p>
+                </div>
+                
+                <div class="modal-actions" style="margin-top:32px; justify-content:center;">
+                    <button type="button" class="btn btn-secondary" id="btn-receipt-done">New Sale</button>
+                    <button type="button" class="btn btn-primary" id="btn-receipt-print"><i data-lucide="printer"></i> Print</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div id="product-modal" class="modal-overlay">
+        <div class="modal-card modal-lg">
+            <div class="modal-header">
+                <h3 id="product-modal-title">Add New Product</h3>
+                <button class="icon-btn close-modal" type="button"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body modal-scroll">
+                <form id="product-form">
+                    <input type="hidden" id="p-sku" />
+
+                    <!-- Section 1: Product Information -->
+                    <div class="modal-section">
+                        <div class="modal-section-header">
+                            <i data-lucide="package"></i>
+                            <span>Product Information</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Product Name <span class="required">*</span></label>
+                            <input type="text" id="p-name" class="settings-input" placeholder="e.g. Mineral Water 500ml" required autocomplete="off" />
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label>Category <span class="required">*</span></label>
+                                <input type="text" id="p-category" list="category-list" class="settings-input" placeholder="e.g. Beverages" required autocomplete="off" />
+                                <datalist id="category-list"></datalist>
+                                <small class="form-hint">Type a new category or pick an existing one.</small>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label>Brand / Supplier</label>
+                                <input type="text" id="p-brand" class="settings-input" placeholder="e.g. Nestlé" autocomplete="off" />
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea id="p-description" class="settings-textarea" rows="2" placeholder="Short product description (optional)"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Pricing & Stock -->
+                    <div class="modal-section">
+                        <div class="modal-section-header">
+                            <i data-lucide="coins"></i>
+                            <span>Pricing & Stock</span>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label>Cost Price</label>
+                                <input type="number" id="p-cost" class="settings-input" min="0" step="0.01" placeholder="0.00" />
+                                <small class="form-hint">What you pay per unit.</small>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label>Selling Price <span class="required">*</span></label>
+                                <input type="number" id="p-price" class="settings-input" min="0" step="0.01" placeholder="0.00" required />
+                                <small class="form-hint">What the customer pays.</small>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label>Initial Stock <span class="required">*</span></label>
+                                <input type="number" id="p-stock" class="settings-input" min="0" step="1" placeholder="0" required />
+                            </div>
+                            <div class="form-group flex-1">
+                                <label>Unit</label>
+                                <select id="p-unit" class="settings-select">
+                                    <option value="pcs">Pieces (pcs)</option>
+                                    <option value="kg">Kilograms (kg)</option>
+                                    <option value="g">Grams (g)</option>
+                                    <option value="L">Liters (L)</option>
+                                    <option value="ml">Milliliters (ml)</option>
+                                    <option value="box">Box</option>
+                                    <option value="pack">Pack</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Display & Identification -->
+                    <div class="modal-section">
+                        <div class="modal-section-header">
+                            <i data-lucide="scan-barcode"></i>
+                            <span>Display & Identification</span>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label>Icon</label>
+                                <input type="text" id="p-icon" class="settings-input" placeholder="e.g. package, coffee" />
+                                <small class="form-hint">Lucide icon name. Default: "package".</small>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label>Barcode / SKU Override</label>
+                                <input type="text" id="p-barcode" class="settings-input" placeholder="Auto-generated if blank" autocomplete="off" />
+                                <small class="form-hint">Leave empty for auto SKU.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-ghost close-modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save Product</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Adjust Stock Modal -->
+    <div id="adjust-modal" class="modal-overlay">
+        <div class="modal-card modal-sm">
+            <div class="modal-header">
+                <h3>Adjust Stock</h3>
+                <button class="icon-btn close-adjust-modal close-modal" type="button"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="adjust-form">
+                    <input type="hidden" id="a-sku" />
+                    <p class="adjust-product-name" id="a-name-display"></p>
+                    <p class="adjust-current-stock">Current Stock: <strong id="a-current-stock">0</strong></p>
+                    
+                    <div class="form-row">
+                        <div class="form-group flex-1">
+                            <label>Action</label>
+                            <select id="a-type" class="settings-select">
+                                <option value="add">Add (+)</option>
+                                <option value="remove">Remove (-)</option>
+                            </select>
+                        </div>
+                        <div class="form-group flex-1">
+                            <label>Quantity</label>
+                            <input type="number" id="a-qty" class="settings-input" min="1" step="1" required />
+                        </div>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-ghost close-adjust-modal close-modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Apply</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Module Data & Logic -->
+    <script src="mock-sales-data.js"></script>
+    <script src="sales.js"></script>
+
+    <!-- Product & Inventory Data & Logic -->
+    <script src="mock-product-data.js"></script>
+    <script src="notifications.js"></script>
+    <script src="pos.js"></script>
+    <script src="products.js"></script>
+    <script src="inventory.js"></script>
+    <script src="insights.js"></script>
+
+    <!-- Dashboard Live Logic -->
+    <script src="dashboard.js"></script>
+
+    <!-- Settings / Customization Hub -->
+    <script src="settings.js"></script>
+
+    <!-- Application Script -->
+    <script src="app.js"></script>
+</body>
+
+</html>
