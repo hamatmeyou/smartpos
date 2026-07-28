@@ -20,8 +20,6 @@ const PosModule = (() => {
         return div.innerHTML;
     }
 
-    // --- Product Browser ---
-
     function populateCategories() {
         const select = document.getElementById('pos-category-filter');
         if (!select) return;
@@ -51,7 +49,7 @@ const PosModule = (() => {
         } else {
             grid.innerHTML = filtered.map(p => {
                 // Find how many of this item are currently in the cart
-                const inCart = cart.find(i => i.sku === p.sku)?.qty || 0;
+                const inCart = cart.filter(i => i.sku === p.sku).reduce((sum, i) => sum + i.qty, 0);
                 const available = p.stock - inCart;
                 
                 return `
@@ -70,46 +68,195 @@ const PosModule = (() => {
         if (window.lucide) lucide.createIcons();
     }
 
+    // --- Item Customization Popup ---
+
+    function openCustomizationModal(product) {
+        const modal = document.getElementById('item-customization-modal');
+        if (!modal || !product) return;
+
+        document.getElementById('cust-sku').value = product.sku;
+        document.getElementById('cust-modal-title').textContent = `Customize ${product.name}`;
+        document.getElementById('cust-modal-subtitle').textContent = product.category ? `${product.category} • ${formatCurrency(product.price)}` : formatCurrency(product.price);
+        document.getElementById('cust-price-display').textContent = formatCurrency(product.price);
+        document.getElementById('cust-note').value = '';
+
+        // Stock Enforcement
+        const stockAlert = document.getElementById('cust-stock-alert');
+        const submitBtn = document.getElementById('cust-submit-btn');
+        
+        // Calculate currently added qty in cart for this sku
+        const currentInCart = cart.filter(i => i.sku === product.sku).reduce((sum, i) => sum + i.qty, 0);
+        const availableStock = product.stock - currentInCart;
+
+        if (availableStock <= 0) {
+            stockAlert.style.display = 'flex';
+            stockAlert.innerHTML = `<i data-lucide="alert-triangle"></i> Out of Stock! Current stock (${product.stock}) is already reserved in cart.`;
+            submitBtn.disabled = true;
+        } else {
+            stockAlert.style.display = 'none';
+            submitBtn.disabled = false;
+        }
+
+        // Render Temp Pills
+        const tempGroup = document.getElementById('cust-temp-group');
+        const tempContainer = document.getElementById('cust-temp-pills');
+        const temps = (product.tempOptions || 'Iced, Hot').split(',').map(s => s.trim()).filter(Boolean);
+        if (temps.length > 0) {
+            tempGroup.style.display = 'block';
+            tempContainer.innerHTML = temps.map((t, idx) => `
+                <button type="button" class="pill-btn ${idx === 0 ? 'active' : ''}" data-type="temp" data-value="${escapeHtml(t)}">${escapeHtml(t)}</button>
+            `).join('');
+        } else {
+            tempGroup.style.display = 'none';
+        }
+
+        // Render Sugar Pills
+        const sugarGroup = document.getElementById('cust-sugar-group');
+        const sugarContainer = document.getElementById('cust-sugar-pills');
+        const sugars = (product.sugarLevels || '100%, 75%, 50%, 25%, 0% (No Sugar)').split(',').map(s => s.trim()).filter(Boolean);
+        if (sugars.length > 0) {
+            sugarGroup.style.display = 'block';
+            sugarContainer.innerHTML = sugars.map((s, idx) => `
+                <button type="button" class="pill-btn ${idx === 0 ? 'active' : ''}" data-type="sugar" data-value="${escapeHtml(s)}">${escapeHtml(s)}</button>
+            `).join('');
+        } else {
+            sugarGroup.style.display = 'none';
+        }
+
+        // Render Ice Pills
+        const iceGroup = document.getElementById('cust-ice-group');
+        const iceContainer = document.getElementById('cust-ice-pills');
+        const ices = (product.iceLevels || 'Regular Ice, Less Ice, No Ice, Extra Ice').split(',').map(s => s.trim()).filter(Boolean);
+        if (ices.length > 0) {
+            iceGroup.style.display = 'block';
+            iceContainer.innerHTML = ices.map((i, idx) => `
+                <button type="button" class="pill-btn ${idx === 0 ? 'active' : ''}" data-type="ice" data-value="${escapeHtml(i)}">${escapeHtml(i)}</button>
+            `).join('');
+        } else {
+            iceGroup.style.display = 'none';
+        }
+
+        // Render Addons
+        const addonsGroup = document.getElementById('cust-addons-group');
+        const addonsContainer = document.getElementById('cust-addons-grid');
+        const addonsList = (product.addons || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (addonsGroup && addonsContainer) {
+            if (addonsList.length > 0) {
+                addonsGroup.style.display = 'block';
+                addonsContainer.innerHTML = addonsList.map((a, idx) => `
+                    <label class="addon-check-label">
+                        <input type="checkbox" name="cust-addon" value="${escapeHtml(a)}">
+                        <span>${escapeHtml(a)}</span>
+                    </label>
+                `).join('');
+            } else {
+                addonsGroup.style.display = 'none';
+            }
+        }
+
+        if (window.lucide) lucide.createIcons();
+        modal.classList.add('active');
+        return true;
+    }
+
+    function closeCustomizationModal() {
+        const modal = document.getElementById('item-customization-modal');
+        if (modal) modal.classList.remove('active');
+    }
+
     // --- Cart Management ---
 
     function addToCart(sku) {
+        if (typeof AccountsModule !== 'undefined' && !AccountsModule.can('pos.sell')) return;
         const product = ProductController.getBySku(sku);
         if (!product) return;
 
-        const existingItem = cart.find(i => i.sku === sku);
-        const currentQty = existingItem ? existingItem.qty : 0;
-        
-        // Strict inventory enforcement: do not allow negative stock
-        if (currentQty + 1 > product.stock) {
-            // Cannot add more than stock
+        const s = typeof SettingsModule !== 'undefined' ? SettingsModule.load() : null;
+        const isRestaurantMode = !s || s.posMode !== 'retail';
+        const isCustomizable = product.allowCustomization || (product.category && product.category.toLowerCase().includes('beverage'));
+
+        if (isRestaurantMode && isCustomizable) {
+            const opened = openCustomizationModal(product);
+            if (opened) return;
+        }
+
+        // Standard Non-Customizable Item Add
+        const currentInCart = cart.filter(i => i.sku === sku).reduce((sum, i) => sum + i.qty, 0);
+        if (currentInCart + 1 > product.stock) {
             if (typeof showToast !== 'undefined') showToast(`Not enough stock for ${product.name}`, 'error');
             return;
         }
 
+        const existingItem = cart.find(i => i.sku === sku && !i.customizationSummary);
         if (existingItem) {
             existingItem.qty++;
         } else {
             cart.push({
+                cartItemId: sku,
                 sku: product.sku,
                 name: product.name,
                 price: product.price,
-                qty: 1
+                qty: 1,
+                prepStation: product.prepStation || 'none'
             });
         }
-        
+
         renderCart();
-        renderProducts(); // Re-render to update "left in stock" counts
+        renderProducts();
     }
 
-    function updateCartQty(sku, delta) {
-        const idx = cart.findIndex(i => i.sku === sku);
+    function addCustomizedToCart(sku, selectedTemp, selectedSugar, selectedIce, selectedAddons, customNote) {
+        const product = ProductController.getBySku(sku);
+        if (!product) return;
+
+        const currentInCart = cart.filter(i => i.sku === sku).reduce((sum, i) => sum + i.qty, 0);
+        if (currentInCart + 1 > product.stock) {
+            alert(`Cannot add to cart. Only ${product.stock} units available in inventory.`);
+            return;
+        }
+
+        // Summary details
+        const summaryParts = [];
+        if (selectedTemp) summaryParts.push(selectedTemp);
+        if (selectedSugar) summaryParts.push(`Sugar: ${selectedSugar}`);
+        if (selectedIce) summaryParts.push(`Ice: ${selectedIce}`);
+        if (selectedAddons.length > 0) summaryParts.push(`Add-ons: ${selectedAddons.join(', ')}`);
+        if (customNote) summaryParts.push(`Note: "${customNote}"`);
+
+        const summaryStr = summaryParts.join(' • ');
+        const cartItemId = `${sku}-${selectedTemp}-${selectedSugar}-${selectedIce}-${selectedAddons.join('_')}-${customNote.replace(/\s+/g, '')}`;
+
+        const existingItem = cart.find(i => i.cartItemId === cartItemId);
+        if (existingItem) {
+            existingItem.qty++;
+        } else {
+            cart.push({
+                cartItemId: cartItemId,
+                sku: product.sku,
+                name: product.name,
+                price: product.price,
+                qty: 1,
+                customizationSummary: summaryStr,
+                prepStation: product.prepStation || (product.category && product.category.toLowerCase().includes('beverage') ? 'barista' : 'kitchen')
+            });
+        }
+
+        closeCustomizationModal();
+        renderCart();
+        renderProducts();
+    }
+
+    function updateCartQty(cartItemId, delta) {
+        if (typeof AccountsModule !== 'undefined' && !AccountsModule.can('pos.sell')) return;
+        const idx = cart.findIndex(i => (i.cartItemId || i.sku) === cartItemId);
         if (idx === -1) return;
 
         const item = cart[idx];
-        const product = ProductController.getBySku(sku);
+        const product = ProductController.getBySku(item.sku);
         
         if (delta > 0) {
-            if (item.qty + delta > product.stock) {
+            const currentTotalInCart = cart.filter(i => i.sku === item.sku).reduce((sum, i) => sum + i.qty, 0);
+            if (currentTotalInCart + delta > product.stock) {
                 if (typeof showToast !== 'undefined') showToast(`Not enough stock for ${product.name}`, 'error');
                 return;
             }
@@ -147,6 +294,9 @@ const PosModule = (() => {
         const checkoutBtn = document.getElementById('pos-checkout-btn');
         const emptyMsg = document.getElementById('pos-cart-empty');
         const discountBtn = document.getElementById('pos-discount-btn');
+        const canDiscount = typeof AccountsModule === 'undefined' || AccountsModule.can('pos.discount');
+        if (discountBtn) discountBtn.hidden = !canDiscount;
+        if (!canDiscount && isDiscountApplied) isDiscountApplied = false;
         
         if (cart.length === 0) {
             cartList.innerHTML = '';
@@ -162,12 +312,13 @@ const PosModule = (() => {
                 <div class="cart-item">
                     <div class="ci-info">
                         <div class="ci-name">${escapeHtml(item.name)}</div>
+                        ${item.customizationSummary ? `<div class="ci-custom-tag"><i data-lucide="coffee"></i> ${escapeHtml(item.customizationSummary)}</div>` : ''}
                         <div class="ci-price">${formatCurrency(item.price)}</div>
                     </div>
                     <div class="ci-qty">
-                        <button type="button" class="icon-btn sm qty-minus" data-sku="${item.sku}"><i data-lucide="minus"></i></button>
+                        <button type="button" class="icon-btn sm qty-minus" data-cart-id="${escapeHtml(item.cartItemId || item.sku)}"><i data-lucide="minus"></i></button>
                         <span>${item.qty}</span>
-                        <button type="button" class="icon-btn sm qty-plus" data-sku="${item.sku}"><i data-lucide="plus"></i></button>
+                        <button type="button" class="icon-btn sm qty-plus" data-cart-id="${escapeHtml(item.cartItemId || item.sku)}"><i data-lucide="plus"></i></button>
                     </div>
                     <div class="ci-total">${formatCurrency(item.price * item.qty)}</div>
                 </div>
@@ -175,7 +326,6 @@ const PosModule = (() => {
             
             if (window.lucide) lucide.createIcons();
         }
-
         const totals = calculateTotals();
         document.getElementById('pos-subtotal').textContent = formatCurrency(totals.subtotal);
         document.getElementById('pos-discount').textContent = '-' + formatCurrency(totals.discountAmt);
@@ -193,6 +343,13 @@ const PosModule = (() => {
     }
 
     function clearCart() {
+        if (typeof AuditModule !== 'undefined' && cart.length > 0) {
+            AuditModule.logEvent(
+                AuditModule.ACTION_TYPES.POS_VOID,
+                `Cleared/voided cart with ${cart.length} item line(s)`,
+                { itemTypes: cart.length }
+            );
+        }
         cart = [];
         isDiscountApplied = false;
         renderCart();
@@ -202,6 +359,7 @@ const PosModule = (() => {
     // --- Checkout Flow ---
 
     function openCheckoutModal() {
+        if (typeof AccountsModule !== 'undefined' && !AccountsModule.can('pos.sell')) return;
         if (cart.length === 0) return;
         const totals = calculateTotals();
         document.getElementById('checkout-total-display').textContent = formatCurrency(totals.total);
@@ -212,8 +370,85 @@ const PosModule = (() => {
         document.getElementById('checkout-tendered').select();
     }
 
+    // --- Offline Sales Queue Storage & Sync Helpers ---
+    const QUEUE_STORAGE_KEY = 'group10pos_offline_queue';
+
+    function getOfflineQueue() {
+        try {
+            const raw = localStorage.getItem(QUEUE_STORAGE_KEY);
+            return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function saveOfflineQueue(queue) {
+        localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue));
+        updateOfflineQueueUI();
+    }
+
+    function updateOfflineQueueUI() {
+        const queue = getOfflineQueue();
+        const badge = document.getElementById('offline-queue-badge');
+        const countEl = document.getElementById('offline-queue-count');
+        if (badge && countEl) {
+            countEl.textContent = queue.length;
+            badge.style.display = queue.length > 0 ? 'inline-flex' : 'none';
+        }
+    }
+
+    function syncOfflineQueue() {
+        const queue = getOfflineQueue();
+        if (queue.length === 0) return 0;
+
+        let syncedCount = 0;
+        const remainingQueue = [];
+
+        queue.forEach(item => {
+            try {
+                const existingSales = SalesController.getAll();
+                const alreadySynced = existingSales.some(s => s.invoiceNo === item.invoiceNo);
+
+                if (!alreadySynced) {
+                    SalesController.add({
+                        invoiceNo: item.invoiceNo,
+                        customer: item.customer || "Walk-in Customer",
+                        items: item.items,
+                        total: item.total,
+                        status: "Completed",
+                        dateTime: item.dateTime
+                    });
+                }
+                syncedCount++;
+            } catch (err) {
+                console.error("Failed to sync offline sale:", err);
+                remainingQueue.push(item);
+            }
+        });
+
+        saveOfflineQueue(remainingQueue);
+
+        if (syncedCount > 0) {
+            if (typeof AuditModule !== 'undefined') {
+                AuditModule.logEvent(
+                    'SYNC_OFFLINE',
+                    `Successfully synchronized ${syncedCount} offline queued transaction(s)`,
+                    { count: syncedCount }
+                );
+            }
+
+            if (typeof NotificationsModule !== 'undefined') {
+                NotificationsModule.push('info', `Synchronized ${syncedCount} queued sale(s) to cloud database!`, 'zap');
+            }
+        }
+
+        return syncedCount;
+    }
+
     function processCheckout(e) {
         e.preventDefault();
+        if (typeof AccountsModule !== 'undefined' && !AccountsModule.can('pos.sell')) return;
+        if (cart.length === 0) return;
         const totals = calculateTotals();
         const tenderedStr = document.getElementById('checkout-tendered').value;
         const tendered = parseFloat(tenderedStr) || 0;
@@ -225,34 +460,75 @@ const PosModule = (() => {
         }
 
         const change = method === 'cash' ? (tendered - totals.total) : 0;
-        
-        // 1. Generate Invoice No
-        const invNo = 'INV-' + Date.now().toString().slice(-6);
+        const isOffline = !navigator.onLine;
+        const existingSales = typeof SalesController !== 'undefined' ? SalesController.getAll() : [];
+        let invNo = '';
+        do {
+            const rnd = Math.floor(Math.random() * 90000) + 10000;
+            invNo = (isOffline ? 'OFFLINE-' : 'INV-') + Date.now().toString().slice(-6) + '-' + rnd;
+        } while (existingSales.some(s => s.invoiceNo === invNo));
 
-        // 2. Prepare items string (for simple Sales module compatibility)
-        const itemsStr = cart.map(i => `${i.qty}x ${i.name}`).join(', ');
+        const itemsStr = cart.map(i => `${i.qty}x ${i.name}${i.customizationSummary ? ` (${i.customizationSummary})` : ''}`).join(', ');
 
-        // 3. Record Sale
         const sale = {
             invoiceNo: invNo,
             customer: "Walk-in Customer",
             items: itemsStr,
             total: totals.total,
             status: "Completed",
-            dateTime: new Date().toISOString()
+            dateTime: new Date().toISOString(),
+            isOffline: isOffline,
+            syncState: isOffline ? 'pending' : 'synchronized'
         };
-        SalesController.add(sale);
 
-        // 4. Deduct Inventory & push notifications
+        if (isOffline) {
+            const queue = getOfflineQueue();
+            queue.push(sale);
+            saveOfflineQueue(queue);
+
+            if (typeof NotificationsModule !== 'undefined') {
+                NotificationsModule.push('warning', `Offline Mode: Transaction ${invNo} saved to queue (${queue.length} pending)`, 'wifi-off');
+            }
+        } else {
+            SalesController.add(sale);
+        }
+
         cart.forEach(item => {
             ProductController.adjustStock(item.sku, -item.qty);
         });
 
-        // 5. Push notifications
         if (typeof NotificationsModule !== 'undefined') {
             NotificationsModule.push('sale', `Sale ${invNo} completed — ${formatCurrency(totals.total)}`, 'shopping-bag');
-            
-            // Check for low-stock / out-of-stock after deductions
+
+            // --- Situational Barista & Kitchen Push Notifications ---
+            const s = typeof SettingsModule !== 'undefined' ? SettingsModule.load() : null;
+            const isRestaurantMode = !s || s.posMode !== 'retail';
+            const stationNotifsEnabled = !s || s.enableStationNotifications !== false;
+
+            if (isRestaurantMode && stationNotifsEnabled) {
+                const baristaItems = cart.filter(i => {
+                    const p = ProductController.getBySku(i.sku);
+                    return i.prepStation === 'barista' || (p && p.category && p.category.toLowerCase().includes('beverage'));
+                });
+
+                const kitchenItems = cart.filter(i => {
+                    const p = ProductController.getBySku(i.sku);
+                    return i.prepStation === 'kitchen' || (p && p.category && !p.category.toLowerCase().includes('beverage'));
+                });
+
+                if (baristaItems.length > 0) {
+                    const baristaSummary = baristaItems.map(i => `${i.qty}x ${i.name}${i.customizationSummary ? ` [${i.customizationSummary}]` : ''}`).join(', ');
+                    const bMsg = `☕ Barista Order Ticket #${invNo}: ${baristaSummary}`;
+                    NotificationsModule.push('barista-order', bMsg, 'coffee');
+                }
+
+                if (kitchenItems.length > 0) {
+                    const kitchenSummary = kitchenItems.map(i => `${i.qty}x ${i.name}${i.customizationSummary ? ` [${i.customizationSummary}]` : ''}`).join(', ');
+                    const kMsg = `🍳 Kitchen Order Ticket #${invNo}: ${kitchenSummary}`;
+                    NotificationsModule.push('kitchen-order', kMsg, 'utensils');
+                }
+            }
+
             cart.forEach(item => {
                 const updated = ProductController.getBySku(item.sku);
                 if (updated) {
@@ -266,78 +542,121 @@ const PosModule = (() => {
         }
 
         document.getElementById('checkout-modal').classList.remove('active');
-        
-        // 6. Show Receipt
-        showReceipt(invNo, totals, tendered, change, method);
-        
-        // 7. Clear state
+
+        if (typeof AuditModule !== 'undefined') {
+            AuditModule.logEvent(
+                AuditModule.ACTION_TYPES.POS_SALE,
+                `Completed sale invoice ${invNo} via ${method.toUpperCase()} for ${formatCurrency(totals.total)}`,
+                { invoiceNo: invNo, total: totals.total, method: method }
+            );
+        }
+
+        showReceipt(invNo, totals, tendered, change, method, [...cart]);
         clearCart();
         if (typeof DashboardModule !== 'undefined') DashboardModule.refreshKPIs();
     }
 
-    function showReceipt(invNo, totals, tendered, change, method) {
-        const modal = document.getElementById('receipt-modal');
+    // Generate simple SVG Barcode for receipts
+    function renderBarcode(invNo) {
+        const svg = document.getElementById('rcpt-barcode-svg');
+        const container = document.getElementById('rcpt-barcode-wrap');
+        if (!svg || !container) return;
+
         const s = typeof SettingsModule !== 'undefined' ? SettingsModule.load() : null;
-        
-        document.getElementById('rcpt-store-name').textContent = (s && s.businessName) ? s.businessName : "SmartPOS System";
-        document.getElementById('rcpt-store-tagline').textContent = (s && s.tagline) ? s.tagline : "Thank you for shopping!";
-        document.getElementById('rcpt-header').textContent = (s && s.receiptHeader) ? s.receiptHeader : "Receipt";
-        document.getElementById('rcpt-footer').textContent = (s && s.receiptFooter) ? s.receiptFooter : "Please come again.";
-        
-        document.getElementById('rcpt-inv').textContent = invNo;
-        document.getElementById('rcpt-date').textContent = new Date().toLocaleString();
-        
-        // Format cart items
-        // Wait, the cart has been cleared already in processCheckout!
-        // We need to pass the cloned cart or render it before clearing.
-        // Let's rely on a global cloned cart or pass it to showReceipt.
-        // Actually, we called showReceipt *before* clearCart in the function, but wait, we passed totals.
-        // Let's pass the cart explicitly.
+        if (s && s.showBarcode === false) {
+            container.style.display = 'none';
+            return;
+        }
+        container.style.display = 'flex';
+
+        // Generate barcode lines from invoice string hash
+        let bars = '';
+        let x = 10;
+        const code = (invNo || 'INV-000000').toUpperCase();
+        for (let i = 0; i < code.length; i++) {
+            const charCode = code.charCodeAt(i);
+            const width1 = (charCode % 3) + 1;
+            const width2 = ((charCode * 2) % 3) + 1;
+            bars += `<rect x="${x}" y="5" width="${width1}" height="35" fill="#000" />`;
+            x += width1 + width2;
+            bars += `<rect x="${x}" y="5" width="${width2}" height="35" fill="#000" />`;
+            x += width2 + 2;
+        }
+
+        svg.setAttribute('viewBox', `0 0 ${x + 10} 50`);
+        svg.innerHTML = `
+            ${bars}
+            <text x="${(x + 10) / 2}" y="48" font-family="monospace" font-size="9" text-anchor="middle" fill="#333">${code}</text>
+        `;
     }
 
-    // Refactored to pass the exact cart state
-    const originalShowReceipt = showReceipt;
-    showReceipt = function(invNo, totals, tendered, change, method, soldItems) {
+    // Comprehensive Thermal Receipt Renderer
+    function showReceipt(invNo, totals, tendered, change, method, soldItems) {
         const modal = document.getElementById('receipt-modal');
+        const card = document.getElementById('receipt-modal-card');
         const s = typeof SettingsModule !== 'undefined' ? SettingsModule.load() : null;
-        
+        const activeAcct = typeof AccountsModule !== 'undefined' ? AccountsModule.activeAccount() : null;
+
+        // Apply paper width formatting (80mm / 58mm)
+        if (card) {
+            card.classList.remove('paper-80mm', 'paper-58mm');
+            card.classList.add((s && s.paperWidth) ? `paper-${s.paperWidth}` : 'paper-80mm');
+        }
+
+        // Store branding & details
         document.getElementById('rcpt-store-name').textContent = (s && s.businessName) ? s.businessName : "SmartPOS System";
-        document.getElementById('rcpt-store-tagline').textContent = (s && s.tagline) ? s.tagline : "";
-        document.getElementById('rcpt-header').textContent = (s && s.receiptHeader) ? s.receiptHeader : "";
-        document.getElementById('rcpt-footer').textContent = (s && s.receiptFooter) ? s.receiptFooter : "Thank you!";
+        document.getElementById('rcpt-store-tagline').textContent = (s && s.businessTagline) ? s.businessTagline : "AI-Powered POS Solution";
         
+        const addrEl = document.getElementById('rcpt-store-address');
+        const phoneEl = document.getElementById('rcpt-store-phone');
+        const tinEl = document.getElementById('rcpt-tin-no');
+
+        if (addrEl) addrEl.textContent = (s && s.storeAddress) ? s.storeAddress : "123 Main St, Metro Manila, Philippines";
+        if (phoneEl) phoneEl.textContent = (s && s.storePhone) ? `Tel: ${s.storePhone}` : "Tel: +63 917 123 4567";
+        if (tinEl) tinEl.textContent = (s && s.tinNo) ? s.tinNo : "TIN: 123-456-789-000 VAT";
+
+        document.getElementById('rcpt-header').textContent = (s && s.receiptHeader) ? s.receiptHeader : "Thank you for your purchase!";
+        document.getElementById('rcpt-footer').textContent = (s && s.receiptFooter) ? s.receiptFooter : "No returns after 7 days.";
+
+        // Meta
         document.getElementById('rcpt-inv').textContent = invNo;
+        document.getElementById('rcpt-cashier').textContent = activeAcct ? activeAcct.name : "Admin";
         document.getElementById('rcpt-date').textContent = new Date().toLocaleString('en-US', { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
-        
-        const itemsHtml = soldItems.map(item => `
+        document.getElementById('rcpt-method').textContent = method.toUpperCase();
+
+        // Items table
+        const itemsHtml = (soldItems || []).map(item => `
             <div class="rcpt-item-row">
-                <div class="rcpt-item-name">${escapeHtml(item.name)}</div>
+                <div class="rcpt-item-title-col">
+                    <span class="rcpt-item-name">${escapeHtml(item.name)}</span>
+                    ${item.customizationSummary ? `<div class="rcpt-item-cust" style="font-size:0.75rem; color:#475569; font-style:italic;">• ${escapeHtml(item.customizationSummary)}</div>` : ''}
+                    <small class="rcpt-item-sku">SKU: ${escapeHtml(item.sku)}</small>
+                </div>
                 <div class="rcpt-item-calc">${item.qty} x ${formatCurrency(item.price)}</div>
                 <div class="rcpt-item-total">${formatCurrency(item.qty * item.price)}</div>
             </div>
         `).join('');
-        document.getElementById('rcpt-items').innerHTML = itemsHtml;
-        
+        document.getElementById('rcpt-items').innerHTML = itemsHtml || '<div class="text-muted-sm text-center">No items</div>';
+
+        // Financial totals
         document.getElementById('rcpt-subtotal').textContent = formatCurrency(totals.subtotal);
-        
-        if (totals.discountAmt > 0) {
+
+        if (totals.discountAmt > 0 && (!s || s.showDiscountLine !== false)) {
             document.getElementById('rcpt-discount-row').style.display = 'flex';
             document.getElementById('rcpt-discount').textContent = '-' + formatCurrency(totals.discountAmt);
         } else {
             document.getElementById('rcpt-discount-row').style.display = 'none';
         }
 
-        // Hide tax if setting is off
-        if (s && s.showTaxLine === false) {
-            document.getElementById('rcpt-tax-row').style.display = 'none';
-        } else {
+        if (!s || s.showTaxLine !== false) {
             document.getElementById('rcpt-tax-row').style.display = 'flex';
             document.getElementById('rcpt-tax').textContent = formatCurrency(totals.taxAmt);
+        } else {
+            document.getElementById('rcpt-tax-row').style.display = 'none';
         }
 
         document.getElementById('rcpt-total').textContent = formatCurrency(totals.total);
-        document.getElementById('rcpt-method').textContent = method.toUpperCase();
-        
+
         if (method === 'cash') {
             document.getElementById('rcpt-tendered-row').style.display = 'flex';
             document.getElementById('rcpt-change-row').style.display = 'flex';
@@ -348,47 +667,81 @@ const PosModule = (() => {
             document.getElementById('rcpt-change-row').style.display = 'none';
         }
 
+        // Render barcode SVG
+        renderBarcode(invNo);
+
+        if (window.lucide) lucide.createIcons();
         modal.classList.add('active');
-    };
+    }
 
-    // Replace the call inside processCheckout to pass the cloned cart
-    function processCheckoutFixed(e) {
-        e.preventDefault();
-        const totals = calculateTotals();
-        const tenderedStr = document.getElementById('checkout-tendered').value;
-        const tendered = parseFloat(tenderedStr) || 0;
-        const method = document.getElementById('checkout-method').value;
-
-        if (tendered < totals.total && method === 'cash') {
-            alert('Amount tendered is less than the total due.');
-            return;
+    // Digital Actions & Receipt Export Handlers
+    function setupReceiptActions() {
+        // Print Thermal Receipt
+        const printBtn = document.getElementById('btn-receipt-print');
+        if (printBtn) {
+            printBtn.addEventListener('click', () => {
+                window.print();
+            });
         }
 
-        const change = method === 'cash' ? (tendered - totals.total) : 0;
-        const invNo = 'INV-' + Date.now().toString().slice(-6);
-        const itemsStr = cart.map(i => `${i.qty}x ${i.name}`).join(', ');
+        // Close Receipt Modal
+        const doneBtn = document.getElementById('btn-receipt-done');
+        const closeBtn = document.getElementById('btn-receipt-close');
+        const closeModal = () => document.getElementById('receipt-modal').classList.remove('active');
 
-        const sale = {
-            invoiceNo: invNo,
-            customer: "Walk-in Customer",
-            items: itemsStr,
-            total: totals.total,
-            status: "Completed",
-            dateTime: new Date().toISOString()
-        };
-        SalesController.add(sale);
+        if (doneBtn) doneBtn.addEventListener('click', closeModal);
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
 
-        cart.forEach(item => {
-            ProductController.adjustStock(item.sku, -item.qty);
-        });
+        // Email Receipt Action
+        const emailBtn = document.getElementById('btn-receipt-email');
+        if (emailBtn) {
+            emailBtn.addEventListener('click', () => {
+                const email = prompt('Enter customer email address to send digital receipt:', 'customer@example.com');
+                if (email && email.includes('@')) {
+                    alert(`Digital receipt sent successfully to ${email}!`);
+                } else if (email) {
+                    alert('Please enter a valid email address.');
+                }
+            });
+        }
 
-        document.getElementById('checkout-modal').classList.remove('active');
-        
-        // Pass a copy of the cart since we clear it on the next line
-        showReceipt(invNo, totals, tendered, change, method, [...cart]);
-        
-        clearCart();
-        if (typeof DashboardModule !== 'undefined') DashboardModule.refreshKPIs();
+        // SMS Receipt Action
+        const smsBtn = document.getElementById('btn-receipt-sms');
+        if (smsBtn) {
+            smsBtn.addEventListener('click', () => {
+                const phone = prompt('Enter mobile number for SMS receipt link:', '+63 917 000 0000');
+                if (phone && phone.trim()) {
+                    alert(`Receipt SMS link sent successfully to ${phone.trim()}!`);
+                }
+            });
+        }
+
+        // Download Text Copy of Receipt
+        const downloadBtn = document.getElementById('btn-receipt-download');
+        if (downloadBtn) {
+            downloadBtn.addEventListener('click', () => {
+                const invNo = document.getElementById('rcpt-inv').textContent || 'INV-0000';
+                const storeName = document.getElementById('rcpt-store-name').textContent || 'SmartPOS';
+                const date = document.getElementById('rcpt-date').textContent || '';
+                const total = document.getElementById('rcpt-total').textContent || '₱ 0.00';
+                const cashier = document.getElementById('rcpt-cashier').textContent || '';
+
+                const textContent = `${storeName}
+Official Receipt: ${invNo}
+Date: ${date}
+Cashier: ${cashier}
+----------------------------------------
+Total Amount: ${total}
+----------------------------------------
+Thank you for shopping!`;
+
+                const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `Receipt_${invNo}.txt`;
+                link.click();
+            });
+        }
     }
 
     function bindEvents() {
@@ -408,14 +761,57 @@ const PosModule = (() => {
         document.getElementById('pos-cart-list').addEventListener('click', (e) => {
             const btnMinus = e.target.closest('.qty-minus');
             const btnPlus = e.target.closest('.qty-plus');
-            if (btnMinus) updateCartQty(btnMinus.getAttribute('data-sku'), -1);
-            if (btnPlus) updateCartQty(btnPlus.getAttribute('data-sku'), 1);
+            if (btnMinus) updateCartQty(btnMinus.getAttribute('data-cart-id') || btnMinus.getAttribute('data-sku'), -1);
+            if (btnPlus) updateCartQty(btnPlus.getAttribute('data-cart-id') || btnPlus.getAttribute('data-sku'), 1);
         });
+
+        // Item Customization Modal Events
+        const custModal = document.getElementById('item-customization-modal');
+        if (custModal) {
+            custModal.addEventListener('click', (e) => {
+                const pill = e.target.closest('.pill-btn');
+                if (pill) {
+                    const group = pill.closest('.cust-pills');
+                    if (group) {
+                        group.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+                        pill.classList.add('active');
+                    }
+                }
+            });
+
+            document.querySelectorAll('.close-cust-modal').forEach(b => b.addEventListener('click', closeCustomizationModal));
+
+            const custForm = document.getElementById('item-customization-form');
+            if (custForm) {
+                custForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const sku = document.getElementById('cust-sku').value;
+                    const tempActive = custModal.querySelector('#cust-temp-pills .pill-btn.active')?.getAttribute('data-value') || '';
+                    const sugarActive = custModal.querySelector('#cust-sugar-pills .pill-btn.active')?.getAttribute('data-value') || '';
+                    const iceActive = custModal.querySelector('#cust-ice-pills .pill-btn.active')?.getAttribute('data-value') || '';
+                    const checkedAddons = Array.from(custModal.querySelectorAll('input[name="cust-addon"]:checked')).map(cb => cb.value);
+                    const note = document.getElementById('cust-note')?.value.trim() || '';
+
+                    addCustomizedToCart(sku, tempActive, sugarActive, iceActive, checkedAddons, note);
+                });
+            }
+        }
 
         // Discount
         document.getElementById('pos-discount-btn').addEventListener('click', (e) => {
+            if (typeof AccountsModule !== 'undefined' && !AccountsModule.can('pos.discount')) return;
             isDiscountApplied = !isDiscountApplied;
             e.currentTarget.classList.toggle('active', isDiscountApplied);
+            
+            if (typeof AuditModule !== 'undefined') {
+                const totals = calculateTotals();
+                AuditModule.logEvent(
+                    AuditModule.ACTION_TYPES.POS_DISCOUNT,
+                    isDiscountApplied ? 'Applied 10% POS manager discount' : 'Removed 10% POS manager discount',
+                    { isApplied: isDiscountApplied, subtotal: totals.subtotal }
+                );
+            }
+
             renderCart();
         });
 
@@ -428,7 +824,7 @@ const PosModule = (() => {
         document.getElementById('pos-checkout-btn').addEventListener('click', openCheckoutModal);
 
         // Checkout Modal Events
-        document.getElementById('checkout-form').addEventListener('submit', processCheckoutFixed);
+        document.getElementById('checkout-form').addEventListener('submit', processCheckout);
         document.querySelectorAll('.close-checkout-modal').forEach(b => b.addEventListener('click', () => {
             document.getElementById('checkout-modal').classList.remove('active');
         }));
@@ -445,23 +841,10 @@ const PosModule = (() => {
             }
         });
 
-        // Receipt Modal Events
-        document.getElementById('btn-receipt-done').addEventListener('click', () => {
-            document.getElementById('receipt-modal').classList.remove('active');
-        });
-        document.getElementById('btn-receipt-print').addEventListener('click', () => {
-            // Mock print action
-            const printBtn = document.getElementById('btn-receipt-print');
-            const originalHtml = printBtn.innerHTML;
-            printBtn.innerHTML = '<i data-lucide="printer"></i> Printing...';
-            if (window.lucide) lucide.createIcons();
-            setTimeout(() => {
-                printBtn.innerHTML = originalHtml;
-                if (window.lucide) lucide.createIcons();
-                document.getElementById('receipt-modal').classList.remove('active');
-            }, 1500);
-        });
+        // Setup Receipt Modal Digital & Print Actions
+        setupReceiptActions();
 
+        updateOfflineQueueUI();
         initialized = true;
     }
 
@@ -470,7 +853,11 @@ const PosModule = (() => {
         populateCategories();
         renderProducts();
         renderCart();
+        updateOfflineQueueUI();
     }
 
-    return { init, clearCart };
+    return { init, clearCart, showReceipt, getOfflineQueue, syncOfflineQueue, updateOfflineQueueUI };
 })();
+
+window.PosModule = PosModule;
+

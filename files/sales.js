@@ -231,3 +231,6 @@ const SalesModule = (() => {
 
     return { init, renderSalesTable, refresh: applyFilters };
 })();
+
+window.SalesModule = SalesModule;
+

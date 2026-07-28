@@ -711,3 +711,6 @@ const SettingsModule = (() => {
 
     return { init, applyAll, load };
 })();
+
+window.SettingsModule = SettingsModule;
+

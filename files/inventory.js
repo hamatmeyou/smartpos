@@ -37,6 +37,7 @@ const InventoryModule = (() => {
         if (emptyState) emptyState.hidden = true;
         if (tableWrap) tableWrap.style.display = '';
 
+        const canAdjust = typeof AccountsModule === 'undefined' || AccountsModule.can('inventory.adjust');
         tbody.innerHTML = products.map(p => {
             const status = getStockStatus(p.stock);
             return `
@@ -52,9 +53,10 @@ const InventoryModule = (() => {
                 </td>
                 <td><span class="status-badge ${status.class}">${status.label}</span></td>
                 <td class="text-right">
+                    ${canAdjust ? `
                     <button class="btn btn-secondary adjust-btn" data-sku="${escapeHtml(p.sku)}" type="button">
                         <i data-lucide="package-plus"></i> Adjust
-                    </button>
+                    </button>` : '<span class="text-muted">View only</span>'}
                 </td>
             </tr>
         `}).join('');
@@ -82,6 +84,7 @@ const InventoryModule = (() => {
 
     // Modal Logic
     function openModal(sku) {
+        if (typeof AccountsModule !== 'undefined' && !AccountsModule.can('inventory.adjust')) return;
         const modal = document.getElementById('adjust-modal');
         const product = ProductController.getBySku(sku);
         if (!product || !modal) return;
@@ -101,23 +104,28 @@ const InventoryModule = (() => {
 
     function handleFormSubmit(e) {
         e.preventDefault();
+        if (typeof AccountsModule !== 'undefined' && !AccountsModule.can('inventory.adjust')) return;
         const sku = document.getElementById('a-sku').value;
         const type = document.getElementById('a-type').value;
         const qty = parseInt(document.getElementById('a-qty').value, 10) || 0;
         
         if (qty > 0) {
             const change = type === 'add' ? qty : -qty;
+            const prod = ProductController.getBySku(sku);
             ProductController.adjustStock(sku, change);
+
+            if (typeof AuditModule !== 'undefined') {
+                AuditModule.logEvent(
+                    AuditModule.ACTION_TYPES.INVENTORY_ADJUST,
+                    `Adjusted stock for SKU ${sku} (${prod ? prod.name : 'Product'}): ${type === 'add' ? '+' : '-'}${qty} units`,
+                    { sku, type, quantity: qty, change }
+                );
+            }
         }
 
         closeModal();
         applyFilters();
         if (typeof DashboardModule !== 'undefined') DashboardModule.refreshKPIs();
-        
-        // Show toast from settings if available
-        if (typeof showToast !== 'undefined') {
-            // we don't have global showToast, we can reach it if we expose it, or just use alert/nothing
-        }
     }
 
     function bindEvents() {
@@ -158,3 +166,6 @@ const InventoryModule = (() => {
 
     return { init, refresh: applyFilters };
 })();
+
+window.InventoryModule = InventoryModule;
+

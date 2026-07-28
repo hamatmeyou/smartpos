@@ -133,6 +133,8 @@ const NotificationsModule = (() => {
             case 'sale': return '#22c55e';
             case 'new-product': return '#8b5cf6';
             case 'delete-product': return '#ef4444';
+            case 'barista-order': return '#06b6d4'; // Cyan / Barista Blue
+            case 'kitchen-order': return '#f97316'; // Orange / Kitchen Flame
             default: return '#64748b';
         }
     }
@@ -237,3 +239,6 @@ const NotificationsModule = (() => {
 
     return { init, push, getAll, getUnreadCount, markAllRead, clearAll, updateBadge };
 })();
+
+window.NotificationsModule = NotificationsModule;
+

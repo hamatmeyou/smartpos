@@ -44,6 +44,7 @@ const ProductsModule = (() => {
         if (emptyState) emptyState.hidden = true;
         if (tableWrap) tableWrap.style.display = '';
 
+        const canManage = typeof AccountsModule === 'undefined' || AccountsModule.can('product.manage');
         tbody.innerHTML = products.map(p => {
             const status = getStockStatus(p.stock);
             return `
@@ -65,13 +66,14 @@ const ProductsModule = (() => {
                         <span class="status-badge ${status.class} small-badge">${status.label}</span>
                     </div>
                 </td>
-                <td class="text-right">
+                <td class="text-right" ${canManage ? '' : 'aria-label="Read-only product access"'}>
+                    ${canManage ? `
                     <button class="action-btn edit-btn" data-sku="${escapeHtml(p.sku)}" title="Edit Product" type="button">
                         <i data-lucide="edit-2"></i>
                     </button>
                     <button class="action-btn delete-btn" data-sku="${escapeHtml(p.sku)}" title="Delete Product" type="button">
                         <i data-lucide="trash-2"></i>
-                    </button>
+                    </button>` : '<span class="text-muted">View only</span>'}
                 </td>
             </tr>
         `}).join('');
@@ -111,6 +113,7 @@ const ProductsModule = (() => {
 
     // Modal Logic
     function openModal(sku = null) {
+        if (typeof AccountsModule !== 'undefined' && !AccountsModule.can('product.manage')) return;
         const modal = document.getElementById('product-modal');
         const form = document.getElementById('product-form');
         const title = document.getElementById('product-modal-title');
@@ -125,6 +128,8 @@ const ProductsModule = (() => {
             datalist.innerHTML = ProductController.getCategories()
                 .map(c => `<option value="${escapeHtml(c)}">`).join('');
         }
+        const allowCustEl = document.getElementById('p-allow-customization');
+        const custOptionsWrap = document.getElementById('customization-options-container');
 
         if (sku) {
             title.textContent = 'Edit Product';
@@ -141,9 +146,32 @@ const ProductsModule = (() => {
                 document.getElementById('p-unit').value = product.unit || 'pcs';
                 document.getElementById('p-icon').value = product.icon || 'package';
                 document.getElementById('p-barcode').value = product.barcode || '';
+
+                if (allowCustEl) {
+                    const isCust = product.allowCustomization || (product.category && product.category.toLowerCase().includes('beverage'));
+                    allowCustEl.checked = !!isCust;
+                    if (custOptionsWrap) custOptionsWrap.style.display = isCust ? 'block' : 'none';
+                }
+                if (document.getElementById('p-prep-station')) {
+                    document.getElementById('p-prep-station').value = product.prepStation || (product.category && product.category.toLowerCase().includes('beverage') ? 'barista' : 'none');
+                }
+                if (document.getElementById('p-sugar-levels')) {
+                    document.getElementById('p-sugar-levels').value = product.sugarLevels || '100%, 75%, 50%, 25%, 0% (No Sugar)';
+                }
+                if (document.getElementById('p-ice-levels')) {
+                    document.getElementById('p-ice-levels').value = product.iceLevels || 'Regular Ice, Less Ice, No Ice, Extra Ice';
+                }
+                if (document.getElementById('p-temp-options')) {
+                    document.getElementById('p-temp-options').value = product.tempOptions || 'Iced, Hot';
+                }
+                if (document.getElementById('p-addons')) {
+                    document.getElementById('p-addons').value = product.addons || '';
+                }
             }
         } else {
             title.textContent = 'Add New Product';
+            if (allowCustEl) allowCustEl.checked = false;
+            if (custOptionsWrap) custOptionsWrap.style.display = 'none';
         }
 
         modal.classList.add('active');
@@ -156,19 +184,52 @@ const ProductsModule = (() => {
 
     function handleFormSubmit(e) {
         e.preventDefault();
+        if (typeof AccountsModule !== 'undefined' && !AccountsModule.can('product.manage')) return;
         const sku = document.getElementById('p-sku').value;
         const barcode = document.getElementById('p-barcode').value.trim();
+        const allowCust = document.getElementById('p-allow-customization')?.checked || false;
+        const categoryVal = document.getElementById('p-category').value.trim();
+
+        const rawCost = document.getElementById('p-cost').value.trim();
+        const rawPrice = document.getElementById('p-price').value.trim();
+        const rawStock = document.getElementById('p-stock').value.trim();
+
+        const cost = parseFloat(rawCost);
+        const price = parseFloat(rawPrice);
+        const stock = parseInt(rawStock, 10);
+
+        if (isNaN(cost) || isNaN(price) || isNaN(stock) || cost < 0 || price < 0 || stock < 0) {
+            alert('Cost, Price, and Stock quantity must be valid non-negative numbers.');
+            return;
+        }
+
+        // Barcode Uniqueness Validation
+        if (barcode) {
+            const allProducts = ProductController.getAll();
+            const existingBarcode = allProducts.find(item => item.barcode === barcode && item.sku !== sku);
+            if (existingBarcode) {
+                alert(`Barcode '${barcode}' is already assigned to product '${existingBarcode.name}' (${existingBarcode.sku}). Barcodes must be unique.`);
+                return;
+            }
+        }
+
         const p = {
             name: document.getElementById('p-name').value.trim(),
-            category: document.getElementById('p-category').value.trim(),
+            category: categoryVal,
             brand: document.getElementById('p-brand').value.trim(),
             description: document.getElementById('p-description').value.trim(),
-            cost: parseFloat(document.getElementById('p-cost').value) || 0,
-            price: parseFloat(document.getElementById('p-price').value) || 0,
-            stock: parseInt(document.getElementById('p-stock').value, 10) || 0,
+            cost: cost,
+            price: price,
+            stock: stock,
             unit: document.getElementById('p-unit').value,
-            icon: document.getElementById('p-icon').value.trim() || 'package',
-            barcode: barcode
+            icon: document.getElementById('p-icon').value.trim() || (categoryVal.toLowerCase().includes('beverage') ? 'coffee' : 'package'),
+            barcode: barcode,
+            allowCustomization: allowCust,
+            prepStation: document.getElementById('p-prep-station')?.value || (categoryVal.toLowerCase().includes('beverage') ? 'barista' : 'none'),
+            sugarLevels: document.getElementById('p-sugar-levels')?.value.trim() || '100%, 75%, 50%, 25%, 0% (No Sugar)',
+            iceLevels: document.getElementById('p-ice-levels')?.value.trim() || 'Regular Ice, Less Ice, No Ice, Extra Ice',
+            tempOptions: document.getElementById('p-temp-options')?.value.trim() || 'Iced, Hot',
+            addons: document.getElementById('p-addons')?.value.trim() || ''
         };
 
         if (sku) {
@@ -211,6 +272,27 @@ const ProductsModule = (() => {
         modalClose.forEach(btn => btn.addEventListener('click', closeModal));
         modalForm.addEventListener('submit', handleFormSubmit);
 
+        // Customization auto-detect category & toggle listeners
+        const categoryInput = document.getElementById('p-category');
+        const allowCustCheck = document.getElementById('p-allow-customization');
+        const custWrap = document.getElementById('customization-options-container');
+
+        if (categoryInput && allowCustCheck) {
+            categoryInput.addEventListener('input', () => {
+                const val = categoryInput.value.trim().toLowerCase();
+                if (val.includes('beverage') || val.includes('drink') || val.includes('coffee') || val.includes('tea')) {
+                    allowCustCheck.checked = true;
+                    if (custWrap) custWrap.style.display = 'block';
+                }
+            });
+        }
+
+        if (allowCustCheck && custWrap) {
+            allowCustCheck.addEventListener('change', () => {
+                custWrap.style.display = allowCustCheck.checked ? 'block' : 'none';
+            });
+        }
+
         tbody.addEventListener('click', (e) => {
             const editBtn = e.target.closest('.edit-btn');
             const delBtn = e.target.closest('.delete-btn');
@@ -238,9 +320,13 @@ const ProductsModule = (() => {
 
     function init() {
         if (!initialized) bindEvents();
+        const addBtn = document.getElementById('btn-add-product');
+        if (addBtn) addBtn.hidden = typeof AccountsModule !== 'undefined' && !AccountsModule.can('product.manage');
         populateCategoryFilter();
         applyFilters();
     }
 
     return { init, refresh: applyFilters };
 })();
+
+window.ProductsModule = ProductsModule;

@@ -303,3 +303,6 @@ const InsightsModule = (() => {
 
     return { init };
 })();
+
+window.InsightsModule = InsightsModule;
+

@@ -105,6 +105,16 @@
                     <h2 class="header-title" id="page-title">Dashboard</h2>
                 </div>
                 <div class="header-right">
+                    <!-- Network Connection Status & Offline Queue Pill -->
+                    <div id="connection-status-badge" class="connection-status-badge status-online" title="System Connection Status">
+                        <span class="status-dot"></span>
+                        <span id="connection-status-text" class="status-text">Online</span>
+                    </div>
+                    <button id="offline-queue-badge" class="offline-queue-badge" type="button" style="display:none;" title="Click to sync queued sales">
+                        <i data-lucide="zap"></i>
+                        <span id="offline-queue-count">0</span> Pending
+                    </button>
+
                     <!-- Notifications -->
                     <div class="notification-wrapper">
                         <div class="notification-badge" aria-label="Notifications">
@@ -128,18 +138,27 @@
                             </div>
                         </div>
                     </div>
-                    <!-- User Account -->
-                    <div class="user-profile">
-                        <div class="profile-avatar">
-                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop"
-                                alt="Juan Dela Cruz Avatar"
-                                onerror="this.src='https://api.dicebear.com/7.x/adventurer/svg?seed=Juan';">
+                    <!-- User Account & Role Switcher Dropdown -->
+                    <div class="user-profile-wrapper">
+                        <div class="user-profile" id="user-profile-trigger" title="Click to switch active account role">
+                            <div class="profile-avatar">
+                                <img id="user-profile-avatar" src="https://api.dicebear.com/7.x/adventurer/svg?seed=admin"
+                                    alt="User Avatar">
+                            </div>
+                            <div class="profile-info">
+                                <span class="profile-name">Moscoso Andrei Matt</span>
+                                <span class="profile-role">Administrator</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="chevron-icon"></i>
                         </div>
-                        <div class="profile-info">
-                            <span class="profile-name">Moscoso Andrei Matt</span>
-                            <span class="profile-role">Administrator</span>
+                        <div id="account-dropdown-menu" class="account-dropdown-menu">
+                            <div class="account-dropdown-header">
+                                <span>Switch Role Profile</span>
+                            </div>
+                            <div id="account-switch-list" class="account-switch-list">
+                                <!-- Populated dynamically by app.js -->
+                            </div>
                         </div>
-                        <i data-lucide="chevron-down" class="chevron-icon"></i>
                     </div>
                 </div>
             </header>
@@ -208,7 +227,7 @@
                             <div class="card-header">
                                 <h4 class="card-title">Sales Overview</h4>
                                 <div class="select-wrapper">
-                                    <select class="custom-select" aria-label="Sales timeline filter">
+                                    <select class="custom-select" id="dash-sales-filter" aria-label="Sales timeline filter">
                                         <option value="this-week" selected>This Week</option>
                                         <option value="last-week">Last Week</option>
                                         <option value="this-month">This Month</option>
@@ -228,74 +247,7 @@
                             </div>
                             <div class="card-body">
                                 <ul class="top-selling-list">
-                                    <li class="top-selling-item">
-                                        <div class="product-thumb">
-                                            <!-- Water Bottle icon or image -->
-                                            <div class="thumb-wrapper blue-thumb">
-                                                <i data-lucide="droplet"></i>
-                                            </div>
-                                        </div>
-                                        <div class="product-info-col">
-                                            <div class="product-header-row">
-                                                <span class="product-name">Mineral Water 500ml</span>
-                                                <span class="product-sales">120 <small>pcs</small></span>
-                                            </div>
-                                            <div class="progress-bar-container">
-                                                <div class="progress-bar" style="width: 100%;"></div>
-                                            </div>
-                                        </div>
-                                    </li>
-
-                                    <li class="top-selling-item">
-                                        <div class="product-thumb">
-                                            <div class="thumb-wrapper red-thumb">
-                                                <i data-lucide="soup"></i>
-                                            </div>
-                                        </div>
-                                        <div class="product-info-col">
-                                            <div class="product-header-row">
-                                                <span class="product-name">Nissin Cup Noodles</span>
-                                                <span class="product-sales">95 <small>pcs</small></span>
-                                            </div>
-                                            <div class="progress-bar-container">
-                                                <div class="progress-bar" style="width: 79.1%;"></div>
-                                            </div>
-                                        </div>
-                                    </li>
-
-                                    <li class="top-selling-item">
-                                        <div class="product-thumb">
-                                            <div class="thumb-wrapper dark-thumb">
-                                                <i data-lucide="glass-water"></i>
-                                            </div>
-                                        </div>
-                                        <div class="product-info-col">
-                                            <div class="product-header-row">
-                                                <span class="product-name">Coca-Cola 500ml</span>
-                                                <span class="product-sales">85 <small>pcs</small></span>
-                                            </div>
-                                            <div class="progress-bar-container">
-                                                <div class="progress-bar" style="width: 70.8%;"></div>
-                                            </div>
-                                        </div>
-                                    </li>
-
-                                    <li class="top-selling-item">
-                                        <div class="product-thumb">
-                                            <div class="thumb-wrapper orange-thumb">
-                                                <i data-lucide="croissant"></i>
-                                            </div>
-                                        </div>
-                                        <div class="product-info-col">
-                                            <div class="product-header-row">
-                                                <span class="product-name">Lucky Me Pancit Canton</span>
-                                                <span class="product-sales">70 <small>pcs</small></span>
-                                            </div>
-                                            <div class="progress-bar-container">
-                                                <div class="progress-bar" style="width: 58.3%;"></div>
-                                            </div>
-                                        </div>
-                                    </li>
+                                    <li class="text-muted text-center" style="padding:20px;">No sales recorded yet</li>
                                 </ul>
                             </div>
                         </div>
@@ -321,36 +273,7 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <tr>
-                                                <td><a href="#invoice-00057" class="invoice-link">INV-00057</a></td>
-                                                <td>Walk-in Customer</td>
-                                                <td class="amount-val">&#8369; 350.00</td>
-                                                <td>10:30 AM</td>
-                                            </tr>
-                                            <tr>
-                                                <td><a href="#invoice-00056" class="invoice-link">INV-00056</a></td>
-                                                <td>Maria Santos</td>
-                                                <td class="amount-val">&#8369; 780.00</td>
-                                                <td>10:15 AM</td>
-                                            </tr>
-                                            <tr>
-                                                <td><a href="#invoice-00055" class="invoice-link">INV-00055</a></td>
-                                                <td>Walk-in Customer</td>
-                                                <td class="amount-val">&#8369; 200.00</td>
-                                                <td>09:58 AM</td>
-                                            </tr>
-                                            <tr>
-                                                <td><a href="#invoice-00054" class="invoice-link">INV-00054</a></td>
-                                                <td>Juan Dela Cruz</td>
-                                                <td class="amount-val">&#8369; 1,250.00</td>
-                                                <td>09:42 AM</td>
-                                            </tr>
-                                            <tr>
-                                                <td><a href="#invoice-00053" class="invoice-link">INV-00053</a></td>
-                                                <td>Walk-in Customer</td>
-                                                <td class="amount-val">&#8369; 90.00</td>
-                                                <td>09:30 AM</td>
-                                            </tr>
+                                            <tr><td colspan="4" style="text-align:center; padding: 20px;" class="text-muted">No recent transactions</td></tr>
                                         </tbody>
                                     </table>
                                 </div>
@@ -409,18 +332,14 @@
                                         recommended for restocking.</p>
                                 </div>
 
-                                <ul class="recommendation-list">
+                                <ul class="recommendation-list" id="dash-reorder-list">
                                     <li class="reorder-item">
-                                        <span class="item-name">Mineral Water 500ml</span>
-                                        <span class="reorder-qty"><span class="bullet-dot"></span>Reorder: 50 pcs</span>
+                                        <span class="item-name">Iced Spanish Latte</span>
+                                        <span class="reorder-qty"><span class="bullet-dot"></span>Reorder: 25 pcs</span>
                                     </li>
                                     <li class="reorder-item">
-                                        <span class="item-name">Nissin Cup Noodles</span>
-                                        <span class="reorder-qty"><span class="bullet-dot"></span>Reorder: 30 pcs</span>
-                                    </li>
-                                    <li class="reorder-item">
-                                        <span class="item-name">Coca-Cola 500ml</span>
-                                        <span class="reorder-qty"><span class="bullet-dot"></span>Reorder: 40 pcs</span>
+                                        <span class="item-name">Caramel Macchiato</span>
+                                        <span class="reorder-qty"><span class="bullet-dot"></span>Reorder: 20 pcs</span>
                                     </li>
                                 </ul>
 
@@ -754,6 +673,10 @@
                     </div>
                 </div>
 
+                <!-- Dynamic Accounts & Audit Log Modules -->
+                <div id="view-accounts" class="content-view"></div>
+                <div id="view-audit" class="content-view"></div>
+
                 <!-- Fallback / Catch-Error / Not Implemented Views (Loaded via JS dynamically) -->
                 <div id="view-fallback" class="content-view fallback-view">
                     <div class="fallback-container">
@@ -831,6 +754,63 @@
         </div>
     </div>
 
+    <!-- Item Customization Modal (For Beverage & Food Modifiers) -->
+    <div id="item-customization-modal" class="modal-overlay">
+        <div class="modal-card modal-md">
+            <div class="modal-header">
+                <div>
+                    <h3 id="cust-modal-title" style="margin:0;">Customize Item</h3>
+                    <p id="cust-modal-subtitle" class="form-hint" style="margin:4px 0 0;"></p>
+                </div>
+                <button type="button" class="icon-btn close-cust-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="item-customization-form">
+                    <input type="hidden" id="cust-sku" value="">
+                    
+                    <div id="cust-stock-alert" class="status-badge status-pending" style="display:none; width:100%; margin-bottom:16px;"></div>
+
+                    <!-- Temperature Option -->
+                    <div class="form-group" id="cust-temp-group" style="display:none;">
+                        <label>Temperature</label>
+                        <div class="cust-pills" id="cust-temp-pills"></div>
+                    </div>
+
+                    <!-- Sugar Level Option -->
+                    <div class="form-group" id="cust-sugar-group" style="display:none;">
+                        <label>Sugar Level</label>
+                        <div class="cust-pills" id="cust-sugar-pills"></div>
+                    </div>
+
+                    <!-- Ice Level Option -->
+                    <div class="form-group" id="cust-ice-group" style="display:none;">
+                        <label>Ice Level</label>
+                        <div class="cust-pills" id="cust-ice-pills"></div>
+                    </div>
+
+                    <!-- Add-ons Option -->
+                    <div class="form-group" id="cust-addons-group" style="display:none;">
+                        <label>Add-ons</label>
+                        <div class="cust-addons-grid" id="cust-addons-grid"></div>
+                    </div>
+
+                    <!-- Custom Instructions / Note -->
+                    <div class="form-group">
+                        <label>Special Instructions / Notes</label>
+                        <input type="text" id="cust-note" class="settings-input" placeholder="e.g. Extra hot, less sweet, no lid" />
+                    </div>
+
+                    <div class="modal-actions" style="margin-top:20px;">
+                        <button type="button" class="btn btn-ghost close-cust-modal">Cancel</button>
+                        <button type="submit" id="cust-submit-btn" class="btn btn-primary">
+                            <i data-lucide="shopping-bag"></i> Add to Order (<span id="cust-price-display">₱ 0.00</span>)
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Receipt Modal -->
     <div id="receipt-modal" class="modal-overlay">
         <div class="modal-card modal-sm" style="background:#fff; color:#000;">
@@ -894,7 +874,7 @@
 
                         <div class="form-group">
                             <label>Product Name <span class="required">*</span></label>
-                            <input type="text" id="p-name" class="settings-input" placeholder="e.g. Mineral Water 500ml" required autocomplete="off" />
+                            <input type="text" id="p-name" class="settings-input" placeholder="e.g. Iced Spanish Latte" required autocomplete="off" />
                         </div>
 
                         <div class="form-row">
@@ -1023,25 +1003,27 @@
     </div>
 
     <!-- Sales Module Data & Logic -->
-    <script src="mock-sales-data.js"></script>
-    <script src="sales.js"></script>
+    <script type="module" src="mock-sales-data.js"></script>
+    <script type="module" src="sales.js"></script>
 
     <!-- Product & Inventory Data & Logic -->
-    <script src="mock-product-data.js"></script>
-    <script src="notifications.js"></script>
-    <script src="pos.js"></script>
-    <script src="products.js"></script>
-    <script src="inventory.js"></script>
-    <script src="insights.js"></script>
+    <script type="module" src="mock-product-data.js"></script>
+    <script type="module" src="notifications.js"></script>
+    <script type="module" src="pos.js"></script>
+    <script type="module" src="products.js"></script>
+    <script type="module" src="inventory.js"></script>
+    <script type="module" src="insights.js"></script>
 
     <!-- Dashboard Live Logic -->
-    <script src="dashboard.js"></script>
+    <script type="module" src="dashboard.js"></script>
 
-    <!-- Settings / Customization Hub -->
-    <script src="settings.js"></script>
+    <!-- Audit, Accounts & Settings Modules -->
+    <script type="module" src="audit.js"></script>
+    <script type="module" src="accounts.js"></script>
+    <script type="module" src="settings.js"></script>
 
     <!-- Application Script -->
-    <script src="app.js"></script>
+    <script type="module" src="app.js"></script>
 </body>
 
 </html>
