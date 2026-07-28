@@ -266,6 +266,13 @@ const AccountsModule = (() => {
                 </div>
             </div>
 
+            <div class="alert alert-warning" style="margin-top: 16px; display: flex; align-items: center; gap: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 12px 16px; color: #d97706;">
+                <i data-lucide="shield-alert" style="width:20px; height:20px; flex-shrink:0;"></i>
+                <div style="font-size: 13px;">
+                    <strong>Prototype Storage Model:</strong> User credentials and role policies are stored in browser <code>localStorage</code> for demonstration and offline testing. In a production deployment, credentials must be authenticated via secure server-side sessions with cryptographic password hashing.
+                </div>
+            </div>
+
             <div class="card" style="margin-top:20px;">
                 <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
                     <h4 class="card-title">Staff Members (${list.length})</h4>

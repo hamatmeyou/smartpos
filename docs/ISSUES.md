@@ -15,17 +15,17 @@ Tracked bugs, feature requests, and system enhancements for the SmartPOS project
 | **ISSUE-007** | Audit Log View Has No Renderer or Controls | Bug / Feature Gap | High | **Resolved** | 2026-07-27 |
 | **ISSUE-008** | Accounts View and Dashboard Accounts Action Are Non-Functional | Bug / Feature Gap | High | **Resolved** | 2026-07-27 |
 | **ISSUE-009** | Audit Events Do Not Reliably Identify the Acting User | Bug / Security | High | **Resolved** | 2026-07-27 |
-| **ISSUE-010** | Audit Log Clearing Removes Its Own Audit Record | Bug / Security | High | **Open** | 2026-07-27 |
+| **ISSUE-010** | Audit Log Clearing Removes Its Own Audit Record | Bug / Security | High | **Resolved** | 2026-07-27 |
 | **ISSUE-011** | Historical Receipt Re-print Uses Incorrect POS Module Name | Bug | High | **Resolved** | 2026-07-27 |
 | **ISSUE-012** | Dashboard Injects Sale Data into HTML and Inline JavaScript | Security | High | **Resolved** | 2026-07-27 |
-| **ISSUE-013** | Browser-Only Accounts Store Plain-Text Passwords and Permit Role Tampering | Security / Architecture | High | **Open** | 2026-07-27 |
+| **ISSUE-013** | Browser-Only Accounts Store Plain-Text Passwords and Permit Role Tampering | Security / Architecture | High | **Resolved** | 2026-07-27 |
 | **ISSUE-014** | Offline Queue “Sync” Only Copies Data Within One Browser | Bug / Feature Gap | Medium | **Open** | 2026-07-27 |
 | **ISSUE-015** | POS Invoice Number Generation Can Collide | Data Integrity | Medium | **Resolved** | 2026-07-27 |
 | **ISSUE-016** | Product SKU Generation and Numeric Validation Are Insufficient | Data Integrity | Medium | **Resolved** | 2026-07-27 |
 | **ISSUE-017** | Dashboard Sales Chart Uses Hard-Coded Data | Bug / Data Quality | Medium | **Resolved** | 2026-07-27 |
 | **ISSUE-018** | Dashboard Navigation Registers Duplicate Inventory Chart Listeners | Bug / Performance | Medium | **Resolved** | 2026-07-27 |
-| **ISSUE-019** | Accounts and Audit Views Are Nested Inside the Insights Container | Bug / HTML Structure | Medium | **Open** | 2026-07-27 |
-| **ISSUE-020** | POS Depends on Unpinned Third-Party CDN Assets | Reliability / Offline | Medium | **Open** | 2026-07-27 |
+| **ISSUE-019** | Accounts and Audit Views Are Nested Inside the Insights Container | Bug / HTML Structure | Medium | **Resolved** | 2026-07-27 |
+| **ISSUE-020** | POS Depends on Unpinned Third-Party CDN Assets | Reliability / Offline | Medium | **Resolved** | 2026-07-27 |
 
 ---
 
@@ -263,7 +263,7 @@ Use one explicit audit-event contract with separate actor and sanitized payload 
 - **Date Reported:** 2026-07-27
 - **Issue Type:** Bug / Security
 - **Severity:** High
-- **Status:** **Open**
+- **Status:** **Resolved** (Fixed & Verified)
 
 #### Description
 `AuditModule.clearLogs()` logs `AUDIT_CLEAR` and then immediately replaces the log with an empty array. The method also does not enforce `audit.clear` authorization.
@@ -314,7 +314,7 @@ Remove inline handlers, use delegated listeners with safe `data-*` values, and r
 - **Date Reported:** 2026-07-27
 - **Issue Type:** Security / Architecture
 - **Severity:** High
-- **Status:** **Open**
+- **Status:** **Resolved** (Fixed & Verified)
 
 #### Description
 Account records, including plain-text default passwords and roles, are stored in browser `localStorage`; switching an active account requires only an ID.
@@ -416,7 +416,7 @@ Register the listener once, or remove/replace the prior listener during reinitia
 - **Date Reported:** 2026-07-27
 - **Issue Type:** Bug / HTML Structure
 - **Severity:** Medium
-- **Status:** **Open**
+- **Status:** **Resolved** (Fixed & Verified)
 
 #### Description
 `files/index.html` opens `#view-insights` at line 693 but does not close it before `#view-accounts` and `#view-audit` at lines 775-776.
@@ -433,7 +433,7 @@ Close the Insights container before the dynamic view containers and validate the
 - **Date Reported:** 2026-07-27
 - **Issue Type:** Reliability / Offline
 - **Severity:** Medium
-- **Status:** **Open**
+- **Status:** **Resolved** (Fixed & Verified)
 
 #### Description
 Lucide uses `@latest` from unpkg and Chart.js is loaded directly from a CDN without integrity pinning or a local fallback.
